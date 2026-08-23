@@ -7,9 +7,19 @@ from django.test import TestCase
 from orders.models import Order, UserStats
 from orders.signals import update_user_stats_on_order_save
 
+# Disconnect signal immediately after import so test discovery does not affect other test cases
+post_save.disconnect(
+    receiver=update_user_stats_on_order_save,
+    sender=Order,
+)
+
 
 class OrderSignalTestCase(TestCase):
     def setUp(self):
+        post_save.connect(
+            receiver=update_user_stats_on_order_save,
+            sender=Order,
+        )
         self.user = User.objects.create_user(
             username="signal_user",
             password="password123",
@@ -20,12 +30,6 @@ class OrderSignalTestCase(TestCase):
             receiver=update_user_stats_on_order_save,
             sender=Order,
         )
-
-        post_save.connect(
-            receiver=update_user_stats_on_order_save,
-            sender=Order,
-        )
-
         super().tearDown()
 
     def test_order_creation_updates_user_stats(self):
